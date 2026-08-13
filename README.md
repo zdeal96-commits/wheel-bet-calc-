@@ -4,7 +4,7 @@ A mobile-first, static golf wheel calculator designed for GitHub Pages.
 
 ## What it does
 
-- imports Squabbit-style CSV files with player names, totals, and Hole1â€“Hole18
+- imports Squabbit-style CSV files with player names, totals, and Hole1-Hole18
 - creates every unique two-player field matchup once
 - lets the organizer exclude a player or one specific pairing
 - applies a per-person dollars-per-stroke bet and per-person stroke cap
@@ -15,7 +15,7 @@ A mobile-first, static golf wheel calculator designed for GitHub Pages.
 
 ## Publish with GitHub Pages
 
-The production site is the `site/` folder. In the repository settings, choose **Pages â†’ Deploy from a branch**, select the default branch, and choose `/site` if your GitHub plan supports a custom folder. Otherwise copy the contents of `site/` to the repository root or a `docs/` folder and select that folder.
+The production site is the `site/` folder. In the repository settings, choose **Pages > Deploy from a branch**, select the default branch, and choose `/site` if your GitHub plan supports a custom folder. Otherwise copy the contents of `site/` to the repository root or a `docs/` folder and select that folder.
 
 No build step or server is required.
 
@@ -31,5 +31,4 @@ Run:
 node --test tests/logic.test.mjs
 ```
 
-The included regression test verifies the corrected Clay + Keith example: with Caden + Zack excluded, the field wins $240 and Clay and Keith each owe $120.
-
+The included regression test verifies a synthetic sample wheel: one pairing is excluded, the field wins $240, each wheel player owes $120, and the final balance is exactly $0.

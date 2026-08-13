@@ -140,6 +140,7 @@ a { color: inherit; }
 .tab span { display: grid; place-items: center; width: 22px; height: 22px; border: 1px solid var(--line); border-radius: 50%; font-size: .7rem; }
 .tab.is-active { color: white; background: var(--forest); }
 .tab.is-active span { color: var(--ink); background: var(--lime); border-color: var(--lime); }
+.tab:disabled { cursor: not-allowed; opacity: .38; }
 .tab-panel { display: none; padding-top: 36px; }
 .tab-panel.is-active { display: block; animation: rise .22s ease-out; }
 @keyframes rise { from { opacity: .3; transform: translateY(6px); } }
@@ -149,7 +150,7 @@ a { color: inherit; }
   max-width: 780px;
   margin: 5px 0 0;
   font-family: var(--display);
-  font-size: clamp(2.5rem, 11vw, 5.8rem);
+  font-size: clamp(2.3rem, 6vw, 4.4rem);
   font-weight: 900;
   line-height: .9;
   letter-spacing: -.045em;
@@ -167,7 +168,7 @@ a { color: inherit; }
 .how-grid h3 { margin: 0; font-size: 1rem; }
 .how-grid p { margin: 3px 0 0; color: var(--muted); font-size: .86rem; }
 
-.content-grid, .results-grid { display: grid; gap: 14px; }
+.content-grid, .results-grid { display: grid; gap: 14px; align-items: start; }
 .panel {
   padding: 20px;
   background: var(--paper-2);
@@ -262,6 +263,35 @@ details[open] summary [aria-hidden="true"], details[open] summary i { transform:
 .hole-input-grid input { width: 100%; min-height: 42px; padding: 0; text-align: center; background: white; border: 1px solid var(--line); border-radius: 8px; font-size: 16px; }
 .compact-field { margin-top: 12px; }
 .icon-button { position: absolute; right: 8px; top: -8px; width: 28px; height: 28px; border: 0; border-radius: 50%; color: white; background: #8a948f; font-size: 1.1rem; }
+
+.build-wheel-panel {
+  position: sticky;
+  bottom: 10px;
+  z-index: 15;
+  display: grid;
+  gap: 16px;
+  margin-top: 16px;
+  padding: 18px;
+  color: white;
+  background: var(--forest-2);
+  border: 1px solid rgba(216, 243, 61, .38);
+  border-radius: 18px;
+  box-shadow: 0 18px 50px rgba(13, 43, 33, .28);
+}
+.build-wheel-panel .overline { color: var(--lime); }
+.build-wheel-panel h3 { margin: 4px 0 0; font-family: var(--display); font-size: 1.6rem; line-height: 1; text-transform: uppercase; }
+.build-wheel-panel p:last-child { margin: 7px 0 0; color: #c8d5cf; font-size: .78rem; }
+.button-build {
+  width: 100%;
+  min-height: 58px;
+  justify-content: space-between;
+  color: var(--ink);
+  background: var(--lime);
+  border-radius: 14px;
+  padding-inline: 18px 10px;
+}
+.button-build b { display: grid; place-items: center; width: 38px; height: 38px; color: white; background: var(--forest); border-radius: 50%; }
+.button-build:disabled { cursor: not-allowed; opacity: .48; }
 
 .wheel-summary { display: grid; grid-template-columns: 1fr 1fr; border-radius: var(--radius); overflow: hidden; color: white; background: var(--forest); }
 .wheel-summary div { min-height: 88px; padding: 16px; border: 1px solid rgba(255,255,255,.1); }
@@ -432,6 +462,8 @@ details[open] summary [aria-hidden="true"], details[open] summary i { transform:
   .score-input { display: grid; gap: 4px; }
   .match-result { display: grid; justify-content: end; text-align: right; padding: 8px 10px; }
   .match-scorecard { grid-column: 2 / -1; }
+  .build-wheel-panel { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+  .button-build { width: 240px; }
   .matchup-subhead { flex-direction: row; align-items: flex-end; }
   .add-team { width: auto; grid-template-columns: 130px auto 130px 80px auto; }
   .add-team input, .add-team .button { grid-column: auto; }
@@ -454,6 +486,7 @@ details[open] summary [aria-hidden="true"], details[open] summary i { transform:
   .receipt-number span { padding-bottom: 12px; }
   .receipt-rule { justify-content: flex-end; }
   .site-footer { flex-direction: row; justify-content: space-between; }
+  .build-wheel-panel { position: static; padding: 24px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -469,4 +502,3 @@ details[open] summary [aria-hidden="true"], details[open] summary i { transform:
   .receipt-match > summary i { display: none; }
   details .scorecard-wrap, details .scorecard-empty { display: none; }
 }
-

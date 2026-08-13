@@ -1,49 +1,50 @@
 export const PLAYER_IDS = {
-  clay: "clay",
-  keith: "keith",
-  caden: "caden",
-  joey: "joey",
-  zack: "zack",
-  billy: "billy",
-  bryon: "bryon",
-  gilmer: "gilmer",
+  wheelA: "wheel-a",
+  wheelB: "wheel-b",
+  playerC: "player-c",
+  playerD: "player-d",
+  playerE: "player-e",
+  playerF: "player-f",
+  playerG: "player-g",
+  playerH: "player-h",
 };
 
 export const DEFAULT_STATE = {
   version: 1,
-  eventName: "Clay + Keith Wheel",
+  wheelBuilt: false,
+  eventName: "Saturday Wheel",
   course: "Wheel Day",
   round: "Round 1",
   dollarsPerStroke: 5,
   maxStrokes: 4,
   wheelScore: 70,
-  wheelPlayers: [PLAYER_IDS.clay, PLAYER_IDS.keith],
+  wheelPlayers: [PLAYER_IDS.wheelA, PLAYER_IDS.wheelB],
   players: [
-    { id: PLAYER_IDS.clay, name: "Clay", eligible: true, holes: [], total: null },
-    { id: PLAYER_IDS.keith, name: "Keith", eligible: true, holes: [], total: null },
-    { id: PLAYER_IDS.caden, name: "Caden", eligible: true, holes: [], total: null },
-    { id: PLAYER_IDS.joey, name: "Joey", eligible: true, holes: [], total: null },
-    { id: PLAYER_IDS.zack, name: "Zack", eligible: true, holes: [], total: null },
-    { id: PLAYER_IDS.billy, name: "Billy", eligible: true, holes: [], total: null },
-    { id: PLAYER_IDS.bryon, name: "Bryon", eligible: true, holes: [], total: null },
-    { id: PLAYER_IDS.gilmer, name: "Gilmer", eligible: true, holes: [], total: null },
+    { id: PLAYER_IDS.wheelA, name: "Wheel Player A", eligible: true, holes: [], total: null },
+    { id: PLAYER_IDS.wheelB, name: "Wheel Player B", eligible: true, holes: [], total: null },
+    { id: PLAYER_IDS.playerC, name: "Player C", eligible: true, holes: [], total: null },
+    { id: PLAYER_IDS.playerD, name: "Player D", eligible: true, holes: [], total: null },
+    { id: PLAYER_IDS.playerE, name: "Player E", eligible: true, holes: [], total: null },
+    { id: PLAYER_IDS.playerF, name: "Player F", eligible: true, holes: [], total: null },
+    { id: PLAYER_IDS.playerG, name: "Player G", eligible: true, holes: [], total: null },
+    { id: PLAYER_IDS.playerH, name: "Player H", eligible: true, holes: [], total: null },
   ],
   teams: [
-    { a: PLAYER_IDS.caden, b: PLAYER_IDS.joey, score: 65, included: true },
-    { a: PLAYER_IDS.caden, b: PLAYER_IDS.zack, score: 67, included: false },
-    { a: PLAYER_IDS.caden, b: PLAYER_IDS.billy, score: 68, included: true },
-    { a: PLAYER_IDS.caden, b: PLAYER_IDS.bryon, score: 63, included: true },
-    { a: PLAYER_IDS.caden, b: PLAYER_IDS.gilmer, score: 67, included: true },
-    { a: PLAYER_IDS.joey, b: PLAYER_IDS.zack, score: 70, included: true },
-    { a: PLAYER_IDS.joey, b: PLAYER_IDS.billy, score: 70, included: true },
-    { a: PLAYER_IDS.joey, b: PLAYER_IDS.bryon, score: 62, included: true },
-    { a: PLAYER_IDS.joey, b: PLAYER_IDS.gilmer, score: 69, included: true },
-    { a: PLAYER_IDS.zack, b: PLAYER_IDS.billy, score: 72, included: true },
-    { a: PLAYER_IDS.zack, b: PLAYER_IDS.bryon, score: 64, included: true },
-    { a: PLAYER_IDS.zack, b: PLAYER_IDS.gilmer, score: 72, included: true },
-    { a: PLAYER_IDS.billy, b: PLAYER_IDS.bryon, score: 62, included: true },
-    { a: PLAYER_IDS.billy, b: PLAYER_IDS.gilmer, score: 72, included: true },
-    { a: PLAYER_IDS.bryon, b: PLAYER_IDS.gilmer, score: 63, included: true },
+    { a: PLAYER_IDS.playerC, b: PLAYER_IDS.playerD, score: 65, included: true },
+    { a: PLAYER_IDS.playerC, b: PLAYER_IDS.playerE, score: 67, included: false },
+    { a: PLAYER_IDS.playerC, b: PLAYER_IDS.playerF, score: 68, included: true },
+    { a: PLAYER_IDS.playerC, b: PLAYER_IDS.playerG, score: 63, included: true },
+    { a: PLAYER_IDS.playerC, b: PLAYER_IDS.playerH, score: 67, included: true },
+    { a: PLAYER_IDS.playerD, b: PLAYER_IDS.playerE, score: 70, included: true },
+    { a: PLAYER_IDS.playerD, b: PLAYER_IDS.playerF, score: 70, included: true },
+    { a: PLAYER_IDS.playerD, b: PLAYER_IDS.playerG, score: 62, included: true },
+    { a: PLAYER_IDS.playerD, b: PLAYER_IDS.playerH, score: 69, included: true },
+    { a: PLAYER_IDS.playerE, b: PLAYER_IDS.playerF, score: 72, included: true },
+    { a: PLAYER_IDS.playerE, b: PLAYER_IDS.playerG, score: 64, included: true },
+    { a: PLAYER_IDS.playerE, b: PLAYER_IDS.playerH, score: 72, included: true },
+    { a: PLAYER_IDS.playerF, b: PLAYER_IDS.playerG, score: 62, included: true },
+    { a: PLAYER_IDS.playerF, b: PLAYER_IDS.playerH, score: 72, included: true },
+    { a: PLAYER_IDS.playerG, b: PLAYER_IDS.playerH, score: 63, included: true },
   ],
 };
 
@@ -146,6 +147,7 @@ export function normalizeState(raw) {
 
   return {
     version: 1,
+    wheelBuilt: raw.wheelBuilt === true,
     eventName: String(raw.eventName || fallback.eventName),
     course: String(raw.course || ""),
     round: String(raw.round || "Round 1"),
@@ -335,7 +337,7 @@ export function parseSquabbitCSV(text) {
   const lastIndex = findColumn(headers, ["Last", "Last name"]);
   const nameIndex = findColumn(headers, ["Player", "Player name", "Name", "Golfer"]);
   if (nameIndex < 0 && firstIndex < 0) {
-    throw new Error("I couldnâ€™t find a Player/Name column or the Squabbit First and Last columns.");
+    throw new Error("I could not find a Player/Name column or the Squabbit First and Last columns.");
   }
   const roundIndex = findColumn(headers, ["Round", "Round number"]);
   const courseIndex = findColumn(headers, ["Course", "Course name"]);
@@ -388,6 +390,5 @@ export function currency(cents, signed = false) {
   const value = Math.abs(Number(cents) || 0) / 100;
   const amount = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: value % 1 ? 2 : 0 }).format(value);
   if (!signed || cents === 0) return amount;
-  return cents > 0 ? `+${amount}` : `âˆ’${amount}`;
+  return cents > 0 ? `+${amount}` : `-${amount}`;
 }
-

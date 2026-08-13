@@ -156,6 +156,77 @@ export function normalizeState(raw) {
   };
 }
 
+function packHoles(holes) {
+  return Array.from({ length: 18 }, (_, index) => {
+    const value = Number(holes?.[index]);
+    return Number.isFinite(value) && value > 0 && value <= 35 ? value.toString(36) : "_";
+  }).join("");
+}
+
+function unpackHoles(value) {
+  if (typeof value !== "string") return [];
+  return [...value.slice(0, 18)].map((character) => {
+    if (character === "_") return null;
+    const score = Number.parseInt(character, 36);
+    return Number.isFinite(score) && score > 0 ? score : null;
+  });
+}
+
+export function packShareState(stateInput) {
+  const state = normalizeState(stateInput);
+  return {
+    q: 2,
+    s: state.isSample ? 1 : 0,
+    b: state.wheelBuilt ? 1 : 0,
+    e: state.eventName,
+    c: state.course,
+    r: state.round,
+    d: state.dollarsPerStroke,
+    m: state.maxStrokes,
+    w: state.wheelPlayers,
+    p: state.players.map((player) => [
+      player.id,
+      player.name,
+      player.eligible === false ? 0 : 1,
+      packHoles(player.holes),
+      player.total,
+    ]),
+    x: state.teams
+      .filter((team) => team.included === false || team.custom === true)
+      .map((team) => [team.a, team.b, team.included === false ? 0 : 1, team.custom === true ? 1 : 0]),
+  };
+}
+
+export function unpackShareState(payload) {
+  if (!payload || payload.q !== 2 || !Array.isArray(payload.p)) return payload;
+  return {
+    version: 1,
+    isSample: payload.s === 1,
+    wheelBuilt: payload.b === 1,
+    eventName: payload.e,
+    course: payload.c,
+    round: payload.r,
+    dollarsPerStroke: payload.d,
+    maxStrokes: payload.m,
+    wheelScore: null,
+    wheelPlayers: Array.isArray(payload.w) ? payload.w : [],
+    players: payload.p.map((player) => ({
+      id: String(player?.[0] || ""),
+      name: String(player?.[1] || ""),
+      eligible: player?.[2] !== 0,
+      holes: unpackHoles(player?.[3]),
+      total: player?.[4] == null ? null : Number(player[4]),
+    })),
+    teams: (Array.isArray(payload.x) ? payload.x : []).map((team) => ({
+      a: String(team?.[0] || ""),
+      b: String(team?.[1] || ""),
+      score: null,
+      included: team?.[2] !== 0,
+      custom: team?.[3] === 1,
+    })),
+  };
+}
+
 export function getPlayerMap(state) {
   return new Map(state.players.map((player) => [player.id, player]));
 }

@@ -13,7 +13,7 @@ A mobile-first, static golf wheel calculator designed for GitHub Pages.
 - creates a full wheel-player ledger and individual player receipts
 - calculates completed pairings immediately while clearly marking unfinished matchups and totals as pending
 - nets the whole event into a short payment list with a $0 balance check
-- stores edits locally and embeds the current wheel into share links
+- stores edits locally and embeds a compact, mobile-friendly copy of the current wheel into share links
 - includes a synthetic 12-player demo with realistic 18-hole scorecards
 
 ## Publish with GitHub Pages

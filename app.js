@@ -6,9 +6,11 @@ import {
   getAllTeams,
   mergeSquabbitPlayers,
   normalizeState,
+  packShareState,
   parseSquabbitCSV,
   scoreFromHoles,
   teamKey,
+  unpackShareState,
   uniquePlayerId,
 } from "./logic.js";
 
@@ -33,7 +35,7 @@ function parseHash() {
 }
 
 function encodeState(value) {
-  const bytes = new TextEncoder().encode(JSON.stringify(value));
+  const bytes = new TextEncoder().encode(JSON.stringify(packShareState(value)));
   let binary = "";
   for (const byte of bytes) binary += String.fromCharCode(byte);
   return btoa(binary).replaceAll("+", "-").replaceAll("/", "_").replace(/=+$/g, "");
@@ -43,7 +45,7 @@ function decodeState(value) {
   const padded = value.replaceAll("-", "+").replaceAll("_", "/") + "===".slice((value.length + 3) % 4);
   const binary = atob(padded);
   const bytes = Uint8Array.from(binary, (char) => char.charCodeAt(0));
-  return JSON.parse(new TextDecoder().decode(bytes));
+  return unpackShareState(JSON.parse(new TextDecoder().decode(bytes)));
 }
 
 function loadState() {
@@ -509,7 +511,7 @@ function upsertTeam(draft, key, changes) {
   else draft.teams.push(next);
 }
 
-function playerSummary(playerId) {
+function playerSummary(playerId, includeLink = true) {
   const calculation = calculateWheel(state);
   const player = state.players.find((candidate) => candidate.id === playerId);
   const balance = calculation.balances.find((row) => row.id === playerId);
@@ -536,12 +538,12 @@ function playerSummary(playerId) {
     }),
     "",
     isFinal ? "Final: all active bets count once and the full wheel balances to $0." : `${calculation.unfinishedPlayers.length} players are still playing; totals will update with the next CSV import.`,
-    shareUrl(playerId),
+    ...(includeLink ? ["", "OPEN YOUR RECEIPT", shareUrl(playerId)] : []),
   ];
   return lines.join("\n");
 }
 
-function allSummary() {
+function allSummary(includeLink = true) {
   const calculation = calculateWheel(state);
   const isFinal = calculation.unfinishedPlayers.length === 0;
   return [
@@ -556,7 +558,7 @@ function allSummary() {
     ...(!isFinal ? ["Pending totals - still waiting for other players to finish."] : []),
     "",
     isFinal ? "Final: balances to $0; each active matchup counted once." : "Completed matchups only; imports merge as players finish.",
-    shareUrl(),
+    ...(includeLink ? ["", "OPEN FULL RESULTS", shareUrl()] : []),
   ].join("\n");
 }
 
@@ -575,17 +577,17 @@ async function copyText(text) {
 
 async function sharePlayer(playerId = "") {
   const player = state.players.find((candidate) => candidate.id === playerId);
-  const text = player ? playerSummary(playerId) : allSummary();
   const url = shareUrl(playerId);
   if (navigator.share) {
     try {
+      const text = player ? playerSummary(playerId, false) : allSummary(false);
       await navigator.share({ title: player ? `${player.name} - ${state.eventName}` : state.eventName, text, url });
       return;
     } catch (error) {
       if (error?.name === "AbortError") return;
     }
   }
-  await copyText(text);
+  await copyText(player ? playerSummary(playerId, true) : allSummary(true));
   toast(player ? `${player.name}'s receipt copied.` : "Full results copied.");
 }
 

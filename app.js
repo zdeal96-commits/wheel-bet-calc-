@@ -144,7 +144,7 @@ function renderApp(calculation) {
         </div>
         <div class="hero-aside">
           <p>Import the round, set the rules, then share a receipt with every player.</p>
-          <button class="button button-primary" data-action="share-all">Share full results <span aria-hidden="true">&nearr;</span></button>
+          <button class="button button-primary" data-action="share-all">Share results link <span aria-hidden="true">&nearr;</span></button>
         </div>
       </div>
       <div class="audit-strip" role="status">
@@ -402,7 +402,7 @@ function renderResults(calculation) {
   return `
     <div class="section-heading results-heading">
       <div><p class="section-number">03 / RESULTS</p><h2>Every dollar accounted for.</h2></div>
-      <button class="button button-primary" data-action="share-all">Share full results <span aria-hidden="true">&nearr;</span></button>
+      <button class="button button-primary" data-action="share-all">Share results link <span aria-hidden="true">&nearr;</span></button>
     </div>
 
     <section class="result-hero ${resultTone(fieldTotal)}">
@@ -450,7 +450,7 @@ function renderBalanceCard(row, calculation) {
       <div class="player-result-top"><div class="avatar">${esc(row.name.slice(0, 1))}</div><div><p>${state.wheelPlayers.includes(row.id) ? "WHEEL PLAYER" : "FIELD PLAYER"}</p><h4>${esc(row.name)}</h4></div><strong>${currency(row.cents, true)}</strong></div>
       <p class="player-status">${isFinal ? resultLabel(row.cents) : "Pending total - still waiting for other players to finish"}</p>
       <div class="mini-payments">${transactions.length ? transactions.map((transfer) => transfer.from === row.id ? `<span>${isFinal ? "Pay" : "Currently pay"} ${esc(transfer.toName)} <b>${currency(transfer.cents)}</b></span>` : `<span>${isFinal ? "Receive from" : "Currently receive from"} ${esc(transfer.fromName)} <b>${currency(transfer.cents)}</b></span>`).join("") : `<span>${playerIsPlaying ? "Player is still playing" : "No completed-matchup payment yet"}</span>`}</div>
-      <div class="card-actions"><button data-open-player="${esc(row.id)}">View receipt</button><button data-share-player="${esc(row.id)}">Share <span aria-hidden="true">&nearr;</span></button></div>
+      <div class="card-actions"><button data-open-player="${esc(row.id)}">View receipt</button><button data-share-player="${esc(row.id)}">Share link <span aria-hidden="true">&nearr;</span></button></div>
     </article>`;
 }
 
@@ -463,7 +463,7 @@ function renderPlayerView(player, calculation) {
   const playerIsPlaying = calculation.unfinishedPlayers.some((row) => row.id === player.id);
   return `
     <main class="receipt-page shell">
-      <nav class="receipt-nav"><button data-action="close-player">&larr; Full wheel</button><span>PLAYER RECEIPT</span><button data-share-player="${esc(player.id)}">Share &nearr;</button></nav>
+      <nav class="receipt-nav"><button data-action="close-player">&larr; Full wheel</button><span>PLAYER RECEIPT</span><button data-share-player="${esc(player.id)}">Share link &nearr;</button></nav>
       <header class="receipt-hero ${resultTone(balance.cents)}">
         <p>${esc(state.eventName)} - ${esc(state.round)}</p>
         <div class="receipt-name"><span class="avatar large">${esc(player.name.slice(0, 1))}</span><h1>${esc(player.name)}</h1></div>
@@ -493,7 +493,7 @@ function renderPlayerView(player, calculation) {
       </section>
 
       <section class="receipt-check ${isFinal ? "" : "is-pending"}"><span>${isFinal ? "OK" : calculation.unfinishedPlayers.length}</span><div><strong>${isFinal ? "Checked against the full wheel" : "This receipt is provisional"}</strong><p>${isFinal ? "All active matchups are counted once. Total wheel balances equal total field balances." : "Players are still playing. Import the newest Squabbit CSV before anyone pays."}</p></div></section>
-      <div class="receipt-bottom-actions"><button class="button button-dark" data-copy-player="${esc(player.id)}">Copy text</button><button class="button button-primary" data-share-player="${esc(player.id)}">Share receipt &nearr;</button><button class="button button-outline" data-action="print">Print / Save PDF</button></div>
+      <div class="receipt-bottom-actions"><button class="button button-dark" data-copy-player="${esc(player.id)}">Copy summary</button><button class="button button-primary" data-share-player="${esc(player.id)}">Share receipt link &nearr;</button><button class="button button-outline" data-action="print">Print / Save PDF</button></div>
     </main>`;
 }
 
@@ -580,15 +580,14 @@ async function sharePlayer(playerId = "") {
   const url = shareUrl(playerId);
   if (navigator.share) {
     try {
-      const text = player ? playerSummary(playerId, false) : allSummary(false);
-      await navigator.share({ title: player ? `${player.name} - ${state.eventName}` : state.eventName, text, url });
+      await navigator.share({ title: player ? `${player.name} - ${state.eventName}` : state.eventName, url });
       return;
     } catch (error) {
       if (error?.name === "AbortError") return;
     }
   }
-  await copyText(player ? playerSummary(playerId, true) : allSummary(true));
-  toast(player ? `${player.name}'s receipt copied.` : "Full results copied.");
+  await copyText(url);
+  toast(player ? `${player.name}'s receipt link copied. Paste it into a text or browser.` : "Full results link copied. Paste it into a text or browser.");
 }
 
 function toast(message, tone = "success") {
@@ -796,3 +795,4 @@ window.addEventListener("popstate", () => {
 });
 
 render();
+

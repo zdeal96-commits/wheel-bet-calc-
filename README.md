@@ -5,13 +5,16 @@ A mobile-first, static golf wheel calculator designed for GitHub Pages.
 ## What it does
 
 - imports Squabbit-style CSV files with player names, totals, and Hole1-Hole18
+- merges repeated Squabbit exports by player name so partial scorecards can update throughout the round
 - creates every unique two-player field matchup once
 - lets the organizer exclude a player or one specific pairing
 - applies a per-person dollars-per-stroke bet and per-person stroke cap
 - shows hole-by-hole best-ball scorecards in expandable audits
 - creates a full wheel-player ledger and individual player receipts
+- calculates completed pairings immediately while clearly marking unfinished matchups and totals as pending
 - nets the whole event into a short payment list with a $0 balance check
 - stores edits locally and embeds the current wheel into share links
+- includes a synthetic 12-player demo with realistic 18-hole scorecards
 
 ## Publish with GitHub Pages
 
@@ -31,4 +34,4 @@ Run:
 node --test tests/logic.test.mjs
 ```
 
-The included regression test verifies a synthetic sample wheel: one pairing is excluded, the field wins $240, each wheel player owes $120, and the final balance is exactly $0.
+The included regression test verifies the synthetic 12-player wheel, checks all unique matchups, and confirms the final balance is exactly $0.

@@ -237,9 +237,9 @@ a { color: inherit; }
 .avatar { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; color: white; background: var(--forest); font-weight: 900; text-transform: uppercase; }
 .avatar.large { width: 64px; height: 64px; font-size: 1.4rem; }
 .roster-name input { min-height: 40px; padding: 0; background: transparent; border-color: transparent; font-weight: 850; }
-.roster-meta { text-align: right; }
+.roster-meta { max-width: 130px; text-align: right; }
 .roster-meta strong { display: block; font-size: 1rem; }
-.roster-meta span { display: block; color: var(--muted); font-size: .67rem; text-transform: uppercase; }
+.roster-meta span { display: block; color: var(--muted); font-size: .67rem; line-height: 1.15; text-transform: uppercase; }
 .wheel-tag { grid-column: 2 / 3; justify-self: start; min-height: 24px; color: white; background: var(--forest); }
 .switch { grid-column: 2 / 3; display: inline-flex; align-items: center; gap: 7px; width: fit-content; cursor: pointer; }
 .switch input { position: absolute; opacity: 0; }
@@ -314,6 +314,7 @@ details[open] summary [aria-hidden="true"], details[open] summary i { transform:
 .match-team small { display: block; margin-top: 2px; color: var(--muted); font-size: .72rem; }
 .score-input { grid-column: 2 / 3; display: flex; align-items: center; gap: 8px; margin-top: 8px; }
 .score-input input { width: 72px; min-height: 42px; text-align: center; font-weight: 900; }
+.auto-score strong { min-width: 72px; min-height: 42px; display: grid; place-items: center; padding: 0 9px; background: white; border: 1px solid var(--line); border-radius: 10px; font-size: .86rem; }
 .match-result { grid-column: 2 / 4; display: flex; justify-content: space-between; align-items: baseline; margin-top: 9px; padding: 10px 12px; border-radius: 10px; }
 .match-result span { font-size: .72rem; color: var(--muted); }
 .match-result strong { font-size: 1rem; }
@@ -357,6 +358,8 @@ details[open] summary [aria-hidden="true"], details[open] summary i { transform:
 .verification-bar > span, .receipt-check > span { display: grid; place-items: center; flex: 0 0 auto; width: 30px; height: 30px; border-radius: 50%; color: white; font-weight: 900; }
 .verification-bar.is-good { background: #e6f2e6; }
 .verification-bar.is-good > span { background: var(--green); }
+.verification-bar.is-pending, .receipt-check.is-pending { background: #fff1ca; }
+.verification-bar.is-pending > span, .receipt-check.is-pending > span { color: var(--ink); background: #f3c83f; }
 .verification-bar.is-bad { background: var(--red-soft); }
 .verification-bar.is-bad > span { background: var(--red); }
 .verification-bar strong, .receipt-check strong { font-size: .88rem; }
@@ -465,7 +468,7 @@ details[open] summary [aria-hidden="true"], details[open] summary i { transform:
   .build-wheel-panel { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
   .button-build { width: 240px; }
   .matchup-subhead { flex-direction: row; align-items: flex-end; }
-  .add-team { width: auto; grid-template-columns: 130px auto 130px 80px auto; }
+  .add-team { width: auto; grid-template-columns: 130px auto 130px auto; }
   .add-team input, .add-team .button { grid-column: auto; }
   .receipt-bottom-actions { grid-template-columns: 1fr 1fr 1fr; }
   .personal-payments { grid-template-columns: 1fr 1fr; }

@@ -7,44 +7,39 @@ export const PLAYER_IDS = {
   playerF: "player-f",
   playerG: "player-g",
   playerH: "player-h",
+  playerI: "player-i",
+  playerJ: "player-j",
+  playerK: "player-k",
+  playerL: "player-l",
 };
 
 export const DEFAULT_STATE = {
   version: 1,
+  isSample: true,
   wheelBuilt: false,
-  eventName: "Saturday Wheel",
-  course: "Wheel Day",
+  eventName: "Sample Saturday Wheel",
+  course: "Pine Ridge (Demo)",
   round: "Round 1",
-  dollarsPerStroke: 5,
-  maxStrokes: 4,
-  wheelScore: 70,
+  dollarsPerStroke: 3,
+  maxStrokes: 7,
+  wheelScore: null,
   wheelPlayers: [PLAYER_IDS.wheelA, PLAYER_IDS.wheelB],
   players: [
-    { id: PLAYER_IDS.wheelA, name: "Wheel Player A", eligible: true, holes: [], total: null },
-    { id: PLAYER_IDS.wheelB, name: "Wheel Player B", eligible: true, holes: [], total: null },
-    { id: PLAYER_IDS.playerC, name: "Player C", eligible: true, holes: [], total: null },
-    { id: PLAYER_IDS.playerD, name: "Player D", eligible: true, holes: [], total: null },
-    { id: PLAYER_IDS.playerE, name: "Player E", eligible: true, holes: [], total: null },
-    { id: PLAYER_IDS.playerF, name: "Player F", eligible: true, holes: [], total: null },
-    { id: PLAYER_IDS.playerG, name: "Player G", eligible: true, holes: [], total: null },
-    { id: PLAYER_IDS.playerH, name: "Player H", eligible: true, holes: [], total: null },
+    { id: PLAYER_IDS.wheelA, name: "Wheel Player A", eligible: true, holes: [4, 5, 3, 5, 4, 5, 4, 3, 5, 4, 4, 4, 5, 5, 4, 4, 4, 5], total: 77 },
+    { id: PLAYER_IDS.wheelB, name: "Wheel Player B", eligible: true, holes: [5, 4, 4, 5, 5, 4, 5, 3, 5, 5, 4, 3, 6, 4, 5, 4, 3, 5], total: 79 },
+    { id: PLAYER_IDS.playerC, name: "Player C", eligible: true, holes: [4, 4, 3, 5, 4, 4, 4, 3, 4, 4, 4, 3, 5, 4, 4, 4, 3, 5], total: 71 },
+    { id: PLAYER_IDS.playerD, name: "Player D", eligible: true, holes: [4, 5, 3, 5, 4, 4, 5, 3, 5, 4, 4, 3, 5, 5, 4, 4, 3, 5], total: 75 },
+    { id: PLAYER_IDS.playerE, name: "Player E", eligible: true, holes: [5, 4, 4, 5, 4, 5, 4, 3, 5, 4, 5, 3, 6, 4, 4, 5, 4, 4], total: 78 },
+    { id: PLAYER_IDS.playerF, name: "Player F", eligible: true, holes: [5, 5, 3, 6, 4, 4, 5, 4, 5, 4, 4, 4, 5, 5, 5, 4, 3, 6], total: 81 },
+    { id: PLAYER_IDS.playerG, name: "Player G", eligible: true, holes: [5, 4, 4, 6, 5, 5, 4, 3, 6, 5, 5, 3, 5, 4, 5, 5, 4, 5], total: 83 },
+    { id: PLAYER_IDS.playerH, name: "Player H", eligible: true, holes: [5, 5, 4, 6, 5, 4, 5, 4, 6, 4, 5, 4, 6, 5, 5, 5, 3, 5], total: 86 },
+    { id: PLAYER_IDS.playerI, name: "Player I", eligible: true, holes: [4, 4, 3, 5, 4, 5, 4, 3, 5, 4, 4, 3, 5, 4, 4, 5, 3, 5], total: 74 },
+    { id: PLAYER_IDS.playerJ, name: "Player J", eligible: true, holes: [4, 5, 4, 5, 5, 4, 5, 3, 6, 4, 5, 3, 5, 5, 4, 5, 3, 5], total: 80 },
+    { id: PLAYER_IDS.playerK, name: "Player K", eligible: true, holes: [5, 5, 3, 6, 4, 5, 5, 4, 5, 5, 4, 4, 6, 4, 5, 4, 4, 6], total: 84 },
+    { id: PLAYER_IDS.playerL, name: "Player L", eligible: true, holes: [6, 5, 4, 6, 5, 5, 5, 4, 6, 5, 5, 4, 6, 5, 5, 5, 4, 5], total: 90 },
   ],
   teams: [
-    { a: PLAYER_IDS.playerC, b: PLAYER_IDS.playerD, score: 65, included: true },
-    { a: PLAYER_IDS.playerC, b: PLAYER_IDS.playerE, score: 67, included: false },
-    { a: PLAYER_IDS.playerC, b: PLAYER_IDS.playerF, score: 68, included: true },
-    { a: PLAYER_IDS.playerC, b: PLAYER_IDS.playerG, score: 63, included: true },
-    { a: PLAYER_IDS.playerC, b: PLAYER_IDS.playerH, score: 67, included: true },
-    { a: PLAYER_IDS.playerD, b: PLAYER_IDS.playerE, score: 70, included: true },
-    { a: PLAYER_IDS.playerD, b: PLAYER_IDS.playerF, score: 70, included: true },
-    { a: PLAYER_IDS.playerD, b: PLAYER_IDS.playerG, score: 62, included: true },
-    { a: PLAYER_IDS.playerD, b: PLAYER_IDS.playerH, score: 69, included: true },
-    { a: PLAYER_IDS.playerE, b: PLAYER_IDS.playerF, score: 72, included: true },
-    { a: PLAYER_IDS.playerE, b: PLAYER_IDS.playerG, score: 64, included: true },
-    { a: PLAYER_IDS.playerE, b: PLAYER_IDS.playerH, score: 72, included: true },
-    { a: PLAYER_IDS.playerF, b: PLAYER_IDS.playerG, score: 62, included: true },
-    { a: PLAYER_IDS.playerF, b: PLAYER_IDS.playerH, score: 72, included: true },
-    { a: PLAYER_IDS.playerG, b: PLAYER_IDS.playerH, score: 63, included: true },
+    { a: PLAYER_IDS.playerC, b: PLAYER_IDS.playerE, score: null, included: false },
   ],
 };
 
@@ -147,13 +142,14 @@ export function normalizeState(raw) {
 
   return {
     version: 1,
+    isSample: raw.isSample === true,
     wheelBuilt: raw.wheelBuilt === true,
     eventName: String(raw.eventName || fallback.eventName),
     course: String(raw.course || ""),
     round: String(raw.round || "Round 1"),
     dollarsPerStroke: Math.max(0, Number(raw.dollarsPerStroke ?? fallback.dollarsPerStroke) || 0),
     maxStrokes: Math.max(0, Math.round(Number(raw.maxStrokes ?? fallback.maxStrokes) || 0)),
-    wheelScore: Math.max(0, Math.round(Number(raw.wheelScore ?? fallback.wheelScore) || 0)),
+    wheelScore: null,
     wheelPlayers,
     players,
     teams,
@@ -194,15 +190,15 @@ export function calculateWheel(stateInput) {
   const players = getPlayerMap(state);
   const wheelA = players.get(state.wheelPlayers[0]);
   const wheelB = players.get(state.wheelPlayers[1]);
-  const computedWheelScore = bestBallScore(wheelA, wheelB);
-  const wheelScore = Number.isFinite(Number(state.wheelScore)) && Number(state.wheelScore) > 0
-    ? Number(state.wheelScore)
-    : computedWheelScore;
+  const wheelScore = bestBallScore(wheelA, wheelB);
   const matches = getAllTeams(state).map((team) => {
     const playerA = players.get(team.a);
     const playerB = players.get(team.b);
     const computedScore = bestBallScore(playerA, playerB);
-    const score = Number.isFinite(Number(team.score)) && Number(team.score) > 0 ? Number(team.score) : computedScore;
+    const score = computedScore;
+    const waitingOn = [wheelA, wheelB, playerA, playerB]
+      .filter((player) => player && scoreFromHoles(player.holes) == null)
+      .filter((player, index, list) => list.findIndex((candidate) => candidate.id === player.id) === index);
     const ready = Number.isFinite(score) && Number.isFinite(wheelScore);
     const strokes = ready ? Number(wheelScore) - Number(score) : 0;
     const cappedStrokes = Math.min(Math.abs(strokes), state.maxStrokes);
@@ -214,6 +210,7 @@ export function calculateWheel(stateInput) {
       playerB,
       score,
       computedScore,
+      waitingOn,
       wheelScore,
       strokes,
       cappedStrokes,
@@ -241,6 +238,11 @@ export function calculateWheel(stateInput) {
   }));
   const settlement = settleBalances(balanceRows);
   const balanceCheckCents = balanceRows.reduce((sum, row) => sum + row.cents, 0);
+  const relevantIds = new Set([
+    ...state.wheelPlayers,
+    ...state.players.filter((player) => player.eligible !== false).map((player) => player.id),
+  ]);
+  const unfinishedPlayers = state.players.filter((player) => relevantIds.has(player.id) && scoreFromHoles(player.holes) == null);
   return {
     state,
     matches,
@@ -250,7 +252,50 @@ export function calculateWheel(stateInput) {
     balanceCheckCents,
     wheelScore,
     wheelPlayers: [wheelA, wheelB].filter(Boolean),
+    unfinishedPlayers,
   };
+}
+
+export function mergeSquabbitPlayers(existingPlayers, incomingRows) {
+  const players = (Array.isArray(existingPlayers) ? existingPlayers : []).map((player) => ({
+    ...player,
+    holes: Array.isArray(player.holes) ? [...player.holes] : [],
+  }));
+  const byName = new Map(players.map((player) => [player.name.trim().toLowerCase(), player]));
+  let added = 0;
+  let updated = 0;
+  let newlyCompleted = 0;
+
+  for (const row of Array.isArray(incomingRows) ? incomingRows : []) {
+    const name = String(row.name || "").trim();
+    if (!name) continue;
+    const key = name.toLowerCase();
+    let player = byName.get(key);
+    const wasComplete = player ? scoreFromHoles(player.holes) != null : false;
+    if (!player) {
+      player = { id: uniquePlayerId(name, players), name, eligible: true, holes: [], total: null };
+      players.push(player);
+      byName.set(key, player);
+      added += 1;
+    } else {
+      updated += 1;
+    }
+
+    if (Array.isArray(row.holes) && row.holes.length) {
+      const merged = Array.from({ length: 18 }, (_, index) => {
+        const incoming = row.holes[index];
+        if (incoming != null && Number.isFinite(Number(incoming)) && Number(incoming) > 0) return Number(incoming);
+        const current = player.holes?.[index];
+        return current != null && Number.isFinite(Number(current)) && Number(current) > 0 ? Number(current) : null;
+      });
+      player.holes = merged;
+    }
+    const completedTotal = scoreFromHoles(player.holes);
+    player.total = completedTotal ?? (row.total != null && Number.isFinite(Number(row.total)) ? Number(row.total) : player.total);
+    if (!wasComplete && completedTotal != null) newlyCompleted += 1;
+  }
+
+  return { players, added, updated, newlyCompleted };
 }
 
 export function settleBalances(balanceRows) {
@@ -346,6 +391,7 @@ export function parseSquabbitCSV(text) {
   const holeIndexes = Array.from({ length: 18 }, (_, index) =>
     findColumn(headers, [`Hole${index + 1}`, `Hole ${index + 1}`, `H${index + 1}`]),
   );
+  const hasHoleColumns = holeIndexes.some((index) => index >= 0);
   const rows = data.slice(1).map((cells, index) => {
     const first = firstIndex >= 0 ? cells[firstIndex] || "" : "";
     const last = lastIndex >= 0 ? cells[lastIndex] || "" : "";
@@ -363,7 +409,7 @@ export function parseSquabbitCSV(text) {
       round: roundIndex >= 0 ? String(cells[roundIndex] || "1") : "1",
       course: courseIndex >= 0 ? String(cells[courseIndex] || "") : "",
       date: dateIndex >= 0 ? String(cells[dateIndex] || "") : "",
-      holes: completeHoles ? holes : [],
+      holes: hasHoleColumns ? holes : [],
       total: completeHoles ? holes.reduce((sum, value) => sum + value, 0) : Number.isFinite(providedTotal) ? providedTotal : null,
     };
   }).filter((row) => row.name);
@@ -375,7 +421,9 @@ export function parseSquabbitCSV(text) {
   const deduped = new Map();
   for (const row of selected) {
     const key = row.name.toLowerCase();
-    if (!deduped.has(key) || (row.holes.length === 18 && deduped.get(key).holes.length !== 18)) deduped.set(key, row);
+    const progress = row.holes.filter((value) => value != null).length;
+    const savedProgress = deduped.get(key)?.holes?.filter((value) => value != null).length ?? -1;
+    if (!deduped.has(key) || progress > savedProgress) deduped.set(key, row);
   }
   return {
     players: [...deduped.values()],

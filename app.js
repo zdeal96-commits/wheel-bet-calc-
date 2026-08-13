@@ -1,10 +1,10 @@
 import {
   DEFAULT_STATE,
-  bestBallScore,
   calculateWheel,
   cloneDefaultState,
   currency,
   getAllTeams,
+  mergeSquabbitPlayers,
   normalizeState,
   parseSquabbitCSV,
   scoreFromHoles,
@@ -100,7 +100,12 @@ function resultLabel(cents, signed = true) {
 }
 
 function resultForMatch(match) {
-  if (!match.ready) return "Needs a score";
+  if (!match.ready) {
+    const names = match.waitingOn?.map((player) => player.name) || [];
+    if (names.length === 1) return `${names[0]} is still playing`;
+    if (names.length === 2) return `${names[0]} and ${names[1]} are still playing`;
+    return names.length ? `${names.length} players are still playing` : "Players are still playing";
+  }
   if (match.strokes === 0) return "Push";
   const side = match.strokes > 0 ? "Field wins" : "Wheel wins";
   const capped = Math.abs(match.strokes) > match.cappedStrokes ? " - capped" : "";
@@ -126,7 +131,7 @@ function render() {
 
 function renderApp(calculation) {
   const active = calculation.activeMatches.length;
-  const unfinished = calculation.matches.filter((match) => match.included !== false && !match.ready).length;
+  const unfinished = calculation.unfinishedPlayers.length;
   return `
     <header class="hero shell">
       <div class="eyebrow"><span class="status-dot"></span> Live wheel calculator</div>
@@ -142,7 +147,7 @@ function renderApp(calculation) {
       </div>
       <div class="audit-strip" role="status">
         <span><strong>${active}</strong> active bets</span>
-        <span><strong>${unfinished}</strong> need scores</span>
+        <span><strong>${unfinished}</strong> still playing</span>
         <span class="${calculation.balanceCheckCents === 0 ? "verified" : "warning-text"}">
           <strong>${calculation.balanceCheckCents === 0 ? "$0" : currency(calculation.balanceCheckCents, true)}</strong>
           ${calculation.balanceCheckCents === 0 ? "balanced" : "check needed"}
@@ -186,19 +191,19 @@ function renderSetup(calculation) {
   return `
     <div class="section-heading">
       <div><p class="section-number">01 / SETUP</p><h2>Import. Opt out. Build.</h2></div>
-      <p>Load player names from Squabbit first, choose who is playing, then build the wheel before the round.</p>
+      <p>Load player names first, build the wheel, then import newer Squabbit exports as scores come in.</p>
     </div>
 
     <div class="how-grid" aria-label="How to use the wheel bet sheet">
       <article><span>1</span><h3>Import names</h3><p>In Squabbit: Settings &rarr; Other &rarr; Export as CSV. Scores are optional.</p></article>
       <article><span>2</span><h3>Choose players</h3><p>Pick the wheel pair and switch out anyone who is not joining the bet.</p></article>
-      <article><span>3</span><h3>Build wheel</h3><p>Create every unique two-player matchup once, then add scores later.</p></article>
+      <article><span>3</span><h3>Build and update</h3><p>Create every matchup once, then import Squabbit again until everyone finishes.</p></article>
     </div>
 
     <div class="content-grid">
       <article class="panel import-panel">
         <div class="panel-head"><div><p class="overline">FASTEST START</p><h3>Import Squabbit CSV</h3></div><span class="file-mark">CSV</span></div>
-        <p>Reads player names from Player or First/Last columns. Total and Hole1-Hole18 scores are optional, so you can build the wheel before the round.</p>
+        <p>Import as often as you want. New exports merge by player name, keep earlier holes, and update payouts only for completed scorecards.</p>
         <label class="drop-zone" for="csv-file">
           <input id="csv-file" type="file" accept=".csv,text/csv" data-action="import-csv">
           <span class="drop-icon" aria-hidden="true">&darr;</span>
@@ -207,7 +212,7 @@ function renderSetup(calculation) {
         </label>
         <div class="inline-actions">
           <a class="text-link" href="./sample-squabbit.csv" download>Download sample CSV</a>
-          <button class="text-link" data-action="load-example">Reload sample wheel</button>
+          <button class="text-link" data-action="load-example">Load realistic 12-player sample</button>
         </div>
       </article>
 
@@ -219,7 +224,6 @@ function renderSetup(calculation) {
           ${field("Round", "round", state.round, "text")}
           ${field("$ per stroke / person", "dollarsPerStroke", state.dollarsPerStroke, "number", "0.01")}
           ${field("Maximum strokes", "maxStrokes", state.maxStrokes, "number", "1")}
-          ${field("Wheel score", "wheelScore", state.wheelScore, "number", "1")}
         </div>
         <div class="preset-row">
           <button class="chip-button" data-action="standard-preset">Usual: $3 x 7 strokes</button>
@@ -229,13 +233,13 @@ function renderSetup(calculation) {
     </div>
 
     <article class="panel wheel-side-panel">
-      <div class="panel-head"><div><p class="overline">THE WHEEL SIDE</p><h3>Choose two wheel players</h3></div><span class="score-badge">${calculation.wheelScore ?? "-"}</span></div>
+      <div class="panel-head"><div><p class="overline">THE WHEEL SIDE</p><h3>Choose two wheel players</h3></div><span class="score-badge">${calculation.wheelScore ?? "Still playing"}</span></div>
       <div class="versus-picker">
         <label><span>Wheel player 1</span><select data-wheel-index="0">${wheelOptions.replace(`value="${esc(state.wheelPlayers[0])}"`, `value="${esc(state.wheelPlayers[0])}" selected`)}</select></label>
         <span class="amp">&</span>
         <label><span>Wheel player 2</span><select data-wheel-index="1">${wheelOptions.replace(`value="${esc(state.wheelPlayers[1])}"`, `value="${esc(state.wheelPlayers[1])}" selected`)}</select></label>
       </div>
-      <p class="helper">The selected pair's best-ball score can come from Hole1-Hole18, or you can type the official score later.</p>
+      <p class="helper">Their official wheel score is calculated automatically from both completed Hole1-Hole18 scorecards. There is nothing to type here.</p>
     </article>
 
     <div class="section-subhead" id="roster-builder">
@@ -265,11 +269,15 @@ function field(label, key, value, type, step = "") {
 
 function renderRosterPlayer(player, isWheel) {
   const total = scoreFromHoles(player.holes) ?? player.total;
+  const completedHoles = (player.holes || []).filter((score) => Number.isFinite(Number(score)) && Number(score) > 0).length;
+  const isFinished = scoreFromHoles(player.holes) != null;
+  const progress = isFinished ? total : completedHoles ? `Thru ${completedHoles}` : "-";
+  const status = player.eligible === false ? "Opted out" : isFinished ? (isWheel ? "Wheel - finished" : "Finished") : "Player is still playing";
   return `
     <article class="roster-row ${player.eligible === false ? "is-muted" : ""}">
       <div class="avatar" aria-hidden="true">${esc(player.name.slice(0, 1).toUpperCase())}</div>
       <label class="roster-name"><span class="sr-only">Player name</span><input value="${esc(player.name)}" data-player-name="${esc(player.id)}"></label>
-      <div class="roster-meta"><strong>${total ?? "-"}</strong><span>${isWheel ? "Wheel" : player.eligible === false ? "Opted out" : "Playing"}</span></div>
+      <div class="roster-meta"><strong>${esc(progress)}</strong><span>${status}</span></div>
       ${isWheel ? `<span class="wheel-tag">WHEEL</span>` : `<label class="switch"><input type="checkbox" data-player-eligible="${esc(player.id)}" ${player.eligible !== false ? "checked" : ""}><span aria-hidden="true"></span><b>${player.eligible !== false ? "In" : "Out"}</b></label>`}
       <details class="score-edit">
         <summary><span>Scorecard</span><span aria-hidden="true">v</span></summary>
@@ -288,7 +296,7 @@ function renderHoleEditor(player) {
       <div class="hole-input-grid">
         ${holes.map((score, index) => `<label><span>${index + 1}</span><input inputmode="numeric" type="number" min="1" max="20" value="${esc(score ?? "")}" data-hole-player="${esc(player.id)}" data-hole-index="${index}"></label>`).join("")}
       </div>
-      <label class="field compact-field"><span>Total only (when holes are unavailable)</span><input inputmode="numeric" type="number" min="1" value="${esc(player.total ?? "")}" data-player-total="${esc(player.id)}"></label>
+      <label class="field compact-field"><span>Reference total (best ball still needs all 18 holes)</span><input inputmode="numeric" type="number" min="1" value="${esc(player.total ?? "")}" data-player-total="${esc(player.id)}"></label>
     </div>
   `;
 }
@@ -296,6 +304,7 @@ function renderHoleEditor(player) {
 function renderWheel(calculation) {
   const teams = calculation.matches;
   const ready = teams.filter((match) => match.ready).length;
+  const playing = teams.filter((match) => match.included !== false && !match.ready).length;
   return `
     <div class="section-heading">
       <div><p class="section-number">02 / WHEEL</p><h2>Edit every matchup.</h2></div>
@@ -304,18 +313,17 @@ function renderWheel(calculation) {
 
     <div class="wheel-summary">
       <div><span>Wheel team</span><strong>${calculation.wheelPlayers.map((player) => esc(player.name)).join(" + ") || "Choose two players"}</strong></div>
-      <div><span>Official score</span><strong>${calculation.wheelScore ?? "-"}</strong></div>
+      <div><span>Official score</span><strong>${calculation.wheelScore ?? "Still playing"}</strong></div>
       <div><span>Bet</span><strong>${currency(state.dollarsPerStroke * 100)} / stroke</strong></div>
       <div><span>Cap</span><strong>${state.maxStrokes} strokes - ${currency(state.dollarsPerStroke * state.maxStrokes * 100)}</strong></div>
     </div>
 
     <div class="section-subhead matchup-subhead">
-      <div><p class="overline">MATCHUPS</p><h3>${ready} scored - ${teams.length} total</h3></div>
+      <div><p class="overline">MATCHUPS</p><h3>${ready} final - ${playing} still playing</h3></div>
       <form class="add-team" data-form="add-team">
         <select name="a" aria-label="First player">${fieldPlayerOptions()}</select>
         <span>+</span>
         <select name="b" aria-label="Second player">${fieldPlayerOptions()}</select>
-        <input name="score" inputmode="numeric" type="number" min="1" placeholder="Score" aria-label="Team score">
         <button class="button button-dark" type="submit">Add team</button>
       </form>
     </div>
@@ -340,7 +348,7 @@ function renderMatchCard(match, calculation, number) {
     <article class="match-card ${match.included === false ? "is-disabled" : ""}">
       <div class="match-number">${String(number).padStart(2, "0")}</div>
       <div class="match-team"><strong>${esc(match.playerA?.name)} <span>+</span> ${esc(match.playerB?.name)}</strong><small>${match.included === false ? "Excluded from wheel" : resultForMatch(match)}</small></div>
-      <label class="score-input"><span>Score</span><input inputmode="numeric" type="number" min="1" value="${esc(match.score ?? "")}" data-team-score="${esc(match.key)}" aria-label="${esc(match.playerA?.name)} and ${esc(match.playerB?.name)} score"></label>
+      <div class="score-input auto-score"><span>Best ball</span><strong>${match.score ?? "Playing"}</strong></div>
       <div class="match-result ${tone}"><span>Each field player</span><strong>${match.ready ? currency(fieldCents, true) : "-"}</strong></div>
       <label class="switch match-switch"><input type="checkbox" data-team-included="${esc(match.key)}" ${match.included !== false ? "checked" : ""}><span aria-hidden="true"></span><b>${match.included !== false ? "In" : "Out"}</b></label>
       <details class="match-scorecard">
@@ -352,13 +360,6 @@ function renderMatchCard(match, calculation, number) {
 }
 
 function renderMatchScorecard(match, calculation) {
-  if (match.fieldHoles.length !== 18 || match.wheelHoles.length !== 18) {
-    return `
-      <div class="scorecard-empty">
-        <span aria-hidden="true">&darr;</span>
-        <div><strong>Hole-by-hole scores were not included.</strong><p>The official matchup still uses ${match.score ?? "the team score needed"} vs ${match.wheelScore ?? "the wheel score needed"}. Import Hole1-Hole18 or enter both players' scorecards in Setup to see the full audit.</p></div>
-      </div>`;
-  }
   const wheelA = calculation.wheelPlayers[0];
   const wheelB = calculation.wheelPlayers[1];
   const rows = [
@@ -369,6 +370,15 @@ function renderMatchScorecard(match, calculation) {
     { label: wheelB.name, holes: wheelB.holes, type: "player" },
     { label: "Wheel best ball", holes: match.wheelHoles, type: "best" },
   ];
+  if (match.fieldHoles.length !== 18 || match.wheelHoles.length !== 18) {
+    return `<div class="scorecard-wrap">
+      <div class="scorecard-empty">
+        <span aria-hidden="true">&darr;</span>
+        <div><strong>${esc(resultForMatch(match))}.</strong><p>Import a newer Squabbit CSV when more holes are complete. This matchup stays pending while the completed scorecard holes remain visible below.</p></div>
+      </div>
+      ${renderNine("Front nine", 0, rows)}${renderNine("Back nine", 9, rows)}
+    </div>`;
+  }
   return `<div class="scorecard-wrap">${renderNine("Front nine", 0, rows)}${renderNine("Back nine", 9, rows)}<div class="scorecard-verdict"><span>Verified total</span><strong>${match.score} vs ${match.wheelScore}</strong><span>${esc(resultForMatch(match))} - ${currency(Math.abs(match.perPersonCents))} each</span></div></div>`;
 }
 
@@ -386,6 +396,7 @@ function renderResults(calculation) {
   const wheelRows = calculation.balances.filter((row) => state.wheelPlayers.includes(row.id));
   const fieldRows = calculation.balances.filter((row) => !state.wheelPlayers.includes(row.id));
   const fieldTotal = fieldRows.reduce((sum, row) => sum + row.cents, 0);
+  const isFinal = calculation.unfinishedPlayers.length === 0;
   return `
     <div class="section-heading results-heading">
       <div><p class="section-number">03 / RESULTS</p><h2>Every dollar accounted for.</h2></div>
@@ -393,30 +404,30 @@ function renderResults(calculation) {
     </div>
 
     <section class="result-hero ${resultTone(fieldTotal)}">
-      <div><p>FIELD NET</p><strong>${currency(fieldTotal, true)}</strong><span>Across ${calculation.activeMatches.length} active matchups</span></div>
+      <div><p>${isFinal ? "FIELD NET" : "FIELD NET SO FAR"}</p><strong>${currency(fieldTotal, true)}</strong><span>Across ${calculation.activeMatches.length} completed matchups</span></div>
       <div class="wheel-balance-pair">
         ${wheelRows.map((row) => `<article><span>${esc(row.name)}</span><strong>${currency(row.cents, true)}</strong><small>${row.cents < 0 ? "owes" : row.cents > 0 ? "is owed" : "even"}</small></article>`).join("")}
       </div>
     </section>
 
-    <section class="verification-bar ${calculation.balanceCheckCents === 0 ? "is-good" : "is-bad"}">
-      <span aria-hidden="true">${calculation.balanceCheckCents === 0 ? "OK" : "!"}</span>
-      <div><strong>${calculation.balanceCheckCents === 0 ? "Verified: balances to $0" : "Results do not balance"}</strong><p>${calculation.balanceCheckCents === 0 ? "Each unordered pair appears once, exclusions are removed before totals, and payments are netted." : "Check that exactly two wheel players are selected and every matchup has a valid score."}</p></div>
+    <section class="verification-bar ${calculation.balanceCheckCents !== 0 ? "is-bad" : isFinal ? "is-good" : "is-pending"}">
+      <span aria-hidden="true">${calculation.balanceCheckCents !== 0 ? "!" : isFinal ? "OK" : calculation.unfinishedPlayers.length}</span>
+      <div><strong>${calculation.balanceCheckCents !== 0 ? "Results do not balance" : isFinal ? "Final: balances to $0" : `${calculation.unfinishedPlayers.length} players are still playing`}</strong><p>${calculation.balanceCheckCents !== 0 ? "Check the wheel setup and imported scorecards." : isFinal ? "Each matchup appears once, exclusions are removed, and payments are netted." : "These totals are provisional. Import another Squabbit CSV to merge new holes and finish the remaining matchups."}</p></div>
     </section>
 
     <div class="results-grid">
       <article class="panel settlement-panel">
-        <div class="panel-head"><div><p class="overline">PAY ONLY THESE</p><h3>Clean settlement</h3></div><span class="count-chip">${calculation.settlement.length} payments</span></div>
-        <p class="panel-intro">This nets every win and loss first, then creates a short payment list. No one pays the same bet twice.</p>
+        <div class="panel-head"><div><p class="overline">${isFinal ? "PAY ONLY THESE" : "COMPLETED MATCHUPS"}</p><h3>${isFinal ? "Clean settlement" : "Current settlement"}</h3></div><span class="count-chip">${calculation.settlement.length} ${isFinal ? "payments" : "current payments"}</span></div>
+        <p class="panel-intro">${isFinal ? "This nets every win and loss first, then creates a short payment list. No one pays the same bet twice." : "Completed pairings are included now. Pending pairings remain at $0 until every player in that matchup finishes."}</p>
         <ol class="settlement-list">
-          ${calculation.settlement.length ? calculation.settlement.map((transfer) => `<li><span class="payment-avatar">${esc(transfer.fromName.slice(0, 1))}</span><div><strong>${esc(transfer.fromName)}</strong><span>pays</span><strong>${esc(transfer.toName)}</strong></div><b>${currency(transfer.cents)}</b></li>`).join("") : `<li class="all-even">Everyone is even. No payments needed.</li>`}
+          ${calculation.settlement.length ? calculation.settlement.map((transfer) => `<li><span class="payment-avatar">${esc(transfer.fromName.slice(0, 1))}</span><div><strong>${esc(transfer.fromName)}</strong><span>${isFinal ? "pays" : "currently pays"}</span><strong>${esc(transfer.toName)}</strong></div><b>${currency(transfer.cents)}</b></li>`).join("") : `<li class="all-even">No completed-matchup payments yet.</li>`}
         </ol>
       </article>
 
       <article class="panel ledger-panel">
         <div class="panel-head"><div><p class="overline">WHEEL AUDIT</p><h3>${calculation.wheelPlayers.map((player) => esc(player.name)).join(" + ")}</h3></div><span class="score-badge">${calculation.wheelScore ?? "-"}</span></div>
         <div class="ledger-list">
-          ${calculation.matches.map((match) => `<details class="ledger-row ${match.included === false ? "is-disabled" : ""}"><summary><span>${esc(match.playerA?.name)} + ${esc(match.playerB?.name)}</span><span>${match.score ?? "-"} vs ${match.wheelScore ?? "-"}</span><strong>${match.included === false ? "Excluded" : match.ready ? currency(-match.perPersonCents, true) + " each" : "Needs score"}</strong><i aria-hidden="true">v</i></summary>${renderMatchScorecard(match, calculation)}</details>`).join("")}
+          ${calculation.matches.map((match) => `<details class="ledger-row ${match.included === false ? "is-disabled" : ""}"><summary><span>${esc(match.playerA?.name)} + ${esc(match.playerB?.name)}</span><span>${match.score ?? "Playing"} vs ${match.wheelScore ?? "Playing"}</span><strong>${match.included === false ? "Excluded" : match.ready ? currency(-match.perPersonCents, true) + " each" : esc(resultForMatch(match))}</strong><i aria-hidden="true">v</i></summary>${renderMatchScorecard(match, calculation)}</details>`).join("")}
         </div>
       </article>
     </div>
@@ -430,11 +441,13 @@ function renderResults(calculation) {
 
 function renderBalanceCard(row, calculation) {
   const transactions = calculation.settlement.filter((transfer) => transfer.from === row.id || transfer.to === row.id);
+  const playerIsPlaying = calculation.unfinishedPlayers.some((player) => player.id === row.id);
+  const isFinal = calculation.unfinishedPlayers.length === 0;
   return `
-    <article class="player-result-card ${resultTone(row.cents)}">
+    <article class="player-result-card ${isFinal ? resultTone(row.cents) : "pending"}">
       <div class="player-result-top"><div class="avatar">${esc(row.name.slice(0, 1))}</div><div><p>${state.wheelPlayers.includes(row.id) ? "WHEEL PLAYER" : "FIELD PLAYER"}</p><h4>${esc(row.name)}</h4></div><strong>${currency(row.cents, true)}</strong></div>
-      <p class="player-status">${resultLabel(row.cents)}</p>
-      <div class="mini-payments">${transactions.length ? transactions.map((transfer) => transfer.from === row.id ? `<span>Pay ${esc(transfer.toName)} <b>${currency(transfer.cents)}</b></span>` : `<span>Receive from ${esc(transfer.fromName)} <b>${currency(transfer.cents)}</b></span>`).join("") : `<span>No payment needed</span>`}</div>
+      <p class="player-status">${isFinal ? resultLabel(row.cents) : "Pending total - still waiting for other players to finish"}</p>
+      <div class="mini-payments">${transactions.length ? transactions.map((transfer) => transfer.from === row.id ? `<span>${isFinal ? "Pay" : "Currently pay"} ${esc(transfer.toName)} <b>${currency(transfer.cents)}</b></span>` : `<span>${isFinal ? "Receive from" : "Currently receive from"} ${esc(transfer.fromName)} <b>${currency(transfer.cents)}</b></span>`).join("") : `<span>${playerIsPlaying ? "Player is still playing" : "No completed-matchup payment yet"}</span>`}</div>
       <div class="card-actions"><button data-open-player="${esc(row.id)}">View receipt</button><button data-share-player="${esc(row.id)}">Share <span aria-hidden="true">&nearr;</span></button></div>
     </article>`;
 }
@@ -444,22 +457,24 @@ function renderPlayerView(player, calculation) {
   const isWheel = state.wheelPlayers.includes(player.id);
   const matches = calculation.matches.filter((match) => isWheel || match.a === player.id || match.b === player.id);
   const payments = calculation.settlement.filter((transfer) => transfer.from === player.id || transfer.to === player.id);
+  const isFinal = calculation.unfinishedPlayers.length === 0;
+  const playerIsPlaying = calculation.unfinishedPlayers.some((row) => row.id === player.id);
   return `
     <main class="receipt-page shell">
       <nav class="receipt-nav"><button data-action="close-player">&larr; Full wheel</button><span>PLAYER RECEIPT</span><button data-share-player="${esc(player.id)}">Share &nearr;</button></nav>
       <header class="receipt-hero ${resultTone(balance.cents)}">
         <p>${esc(state.eventName)} - ${esc(state.round)}</p>
         <div class="receipt-name"><span class="avatar large">${esc(player.name.slice(0, 1))}</span><h1>${esc(player.name)}</h1></div>
-        <div class="receipt-number"><span>${balance.cents < 0 ? "YOU OWE" : balance.cents > 0 ? "YOU'RE OWED" : "YOU'RE EVEN"}</span><strong>${currency(balance.cents)}</strong></div>
+        <div class="receipt-number"><span>${isFinal ? (balance.cents < 0 ? "YOU OWE" : balance.cents > 0 ? "YOU'RE OWED" : "YOU'RE EVEN") : playerIsPlaying ? "STILL PLAYING - TOTAL SO FAR" : "PROVISIONAL TOTAL"}</span><strong>${currency(balance.cents)}</strong></div>
         <div class="receipt-rule"><span>${currency(state.dollarsPerStroke * 100)} / stroke</span><span>${state.maxStrokes}-stroke max</span><span>${calculation.activeMatches.length} wheel bets</span></div>
       </header>
 
       <section class="receipt-section">
-        <div class="section-subhead"><div><p class="overline">WHAT TO DO</p><h3>${payments.length ? "Your clean payment plan" : "No payment needed"}</h3></div><button class="button button-outline" data-copy-player="${esc(player.id)}">Copy summary</button></div>
+        <div class="section-subhead"><div><p class="overline">${isFinal ? "WHAT TO DO" : "CURRENT ESTIMATE"}</p><h3>${isFinal ? (payments.length ? "Your clean payment plan" : "No payment needed") : "Wait for the final Squabbit import"}</h3></div><button class="button button-outline" data-copy-player="${esc(player.id)}">Copy summary</button></div>
         <div class="personal-payments">
           ${payments.length ? payments.map((transfer) => transfer.from === player.id
-            ? `<article><span>PAY</span><strong>${esc(transfer.toName)}</strong><b>${currency(transfer.cents)}</b></article>`
-            : `<article><span>RECEIVE FROM</span><strong>${esc(transfer.fromName)}</strong><b>${currency(transfer.cents)}</b></article>`).join("")
+            ? `<article><span>${isFinal ? "PAY" : "CURRENTLY PAY"}</span><strong>${esc(transfer.toName)}</strong><b>${currency(transfer.cents)}</b></article>`
+            : `<article><span>${isFinal ? "RECEIVE FROM" : "CURRENTLY RECEIVE FROM"}</span><strong>${esc(transfer.fromName)}</strong><b>${currency(transfer.cents)}</b></article>`).join("")
             : `<article class="even-payment"><span>ALL SET</span><strong>Your wins and losses net to zero.</strong><b>$0</b></article>`}
         </div>
       </section>
@@ -470,12 +485,12 @@ function renderPlayerView(player, calculation) {
           ${matches.map((match, index) => {
             const value = isWheel ? -match.perPersonCents : match.perPersonCents;
             const teammate = isWheel ? `${match.playerA?.name} + ${match.playerB?.name}` : (match.a === player.id ? match.playerB?.name : match.playerA?.name);
-            return `<details class="receipt-match ${match.included === false ? "is-disabled" : ""}"><summary><span class="match-number">${String(index + 1).padStart(2, "0")}</span><div><strong>${isWheel ? "vs " : "with "}${esc(teammate)}</strong><small>${match.score ?? "-"} vs wheel ${match.wheelScore ?? "-"} - ${match.included === false ? "Excluded" : resultForMatch(match)}</small></div><b class="${resultTone(value)}">${match.included === false || !match.ready ? "-" : currency(value, true)}</b><i aria-hidden="true">v</i></summary>${renderMatchScorecard(match, calculation)}</details>`;
+            return `<details class="receipt-match ${match.included === false ? "is-disabled" : ""}"><summary><span class="match-number">${String(index + 1).padStart(2, "0")}</span><div><strong>${isWheel ? "vs " : "with "}${esc(teammate)}</strong><small>${match.score ?? "Playing"} vs wheel ${match.wheelScore ?? "Playing"} - ${match.included === false ? "Excluded" : resultForMatch(match)}</small></div><b class="${resultTone(value)}">${match.included === false || !match.ready ? "-" : currency(value, true)}</b><i aria-hidden="true">v</i></summary>${renderMatchScorecard(match, calculation)}</details>`;
           }).join("")}
         </div>
       </section>
 
-      <section class="receipt-check"><span>OK</span><div><strong>Checked against the full wheel</strong><p>All active matchups are counted once. Total wheel balances equal total field balances.</p></div></section>
+      <section class="receipt-check ${isFinal ? "" : "is-pending"}"><span>${isFinal ? "OK" : calculation.unfinishedPlayers.length}</span><div><strong>${isFinal ? "Checked against the full wheel" : "This receipt is provisional"}</strong><p>${isFinal ? "All active matchups are counted once. Total wheel balances equal total field balances." : "Players are still playing. Import the newest Squabbit CSV before anyone pays."}</p></div></section>
       <div class="receipt-bottom-actions"><button class="button button-dark" data-copy-player="${esc(player.id)}">Copy text</button><button class="button button-primary" data-share-player="${esc(player.id)}">Share receipt &nearr;</button><button class="button button-outline" data-action="print">Print / Save PDF</button></div>
     </main>`;
 }
@@ -502,22 +517,25 @@ function playerSummary(playerId) {
   const isWheel = state.wheelPlayers.includes(playerId);
   const matches = calculation.matches.filter((match) => isWheel || match.a === playerId || match.b === playerId);
   const payments = calculation.settlement.filter((transfer) => transfer.from === playerId || transfer.to === playerId);
+  const isFinal = calculation.unfinishedPlayers.length === 0;
   const lines = [
     `${state.eventName} - ${player.name}`,
-    `${balance.cents < 0 ? "OWES" : balance.cents > 0 ? "IS OWED" : "EVEN"}: ${currency(balance.cents)}`,
+    `${isFinal ? "FINAL" : "PROVISIONAL - PLAYERS STILL PLAYING"}`,
+    `${balance.cents < 0 ? "OWES" : balance.cents > 0 ? "IS OWED" : "EVEN"}: ${currency(balance.cents)}${isFinal ? "" : " so far"}`,
     `Rule: ${currency(state.dollarsPerStroke * 100)}/stroke, max ${state.maxStrokes} strokes (${currency(state.dollarsPerStroke * state.maxStrokes * 100)} per person)`,
     "",
     "SETTLEMENT",
-    ...(payments.length ? payments.map((transfer) => transfer.from === playerId ? `Pay ${transfer.toName}: ${currency(transfer.cents)}` : `Receive from ${transfer.fromName}: ${currency(transfer.cents)}`) : ["No payment needed"]),
+    ...(payments.length ? payments.map((transfer) => transfer.from === playerId ? `${isFinal ? "Pay" : "Currently pay"} ${transfer.toName}: ${currency(transfer.cents)}` : `${isFinal ? "Receive from" : "Currently receive from"} ${transfer.fromName}: ${currency(transfer.cents)}`) : ["No completed-matchup payment yet"]),
+    ...(!isFinal ? ["Pending total - still waiting for other players to finish."] : []),
     "",
     "MATCHUPS",
     ...matches.map((match) => {
       const value = isWheel ? -match.perPersonCents : match.perPersonCents;
       const name = `${match.playerA?.name} + ${match.playerB?.name}`;
-      return `${name}: ${match.included === false ? "EXCLUDED" : `${match.score ?? "?"} vs ${match.wheelScore ?? "?"} = ${currency(value, true)}`}`;
+      return `${name}: ${match.included === false ? "EXCLUDED" : !match.ready ? resultForMatch(match) : `${match.score} vs ${match.wheelScore} = ${currency(value, true)}`}`;
     }),
     "",
-    "Verified: all active bets count once and the full wheel balances to $0.",
+    isFinal ? "Final: all active bets count once and the full wheel balances to $0." : `${calculation.unfinishedPlayers.length} players are still playing; totals will update with the next CSV import.`,
     shareUrl(playerId),
   ];
   return lines.join("\n");
@@ -525,16 +543,19 @@ function playerSummary(playerId) {
 
 function allSummary() {
   const calculation = calculateWheel(state);
+  const isFinal = calculation.unfinishedPlayers.length === 0;
   return [
     state.eventName,
-    `Rule: ${currency(state.dollarsPerStroke * 100)}/stroke - ${state.maxStrokes}-stroke max - Wheel ${calculation.wheelScore}`,
+    isFinal ? "FINAL RESULTS" : `PROVISIONAL - ${calculation.unfinishedPlayers.length} PLAYERS STILL PLAYING`,
+    `Rule: ${currency(state.dollarsPerStroke * 100)}/stroke - ${state.maxStrokes}-stroke max - Wheel ${calculation.wheelScore ?? "still playing"}`,
     "",
     ...calculation.balances.map((row) => `${row.name}: ${currency(row.cents, true)}`),
     "",
     "PAYMENTS",
-    ...(calculation.settlement.length ? calculation.settlement.map((transfer) => `${transfer.fromName} pays ${transfer.toName} ${currency(transfer.cents)}`) : ["No payments needed"]),
+    ...(calculation.settlement.length ? calculation.settlement.map((transfer) => `${transfer.fromName} ${isFinal ? "pays" : "currently pays"} ${transfer.toName} ${currency(transfer.cents)}`) : ["No completed-matchup payments yet"]),
+    ...(!isFinal ? ["Pending totals - still waiting for other players to finish."] : []),
     "",
-    "Verified: balances to $0; each active matchup counted once.",
+    isFinal ? "Final: balances to $0; each active matchup counted once." : "Completed matchups only; imports merge as players finish.",
     shareUrl(),
   ].join("\n");
 }
@@ -587,34 +608,38 @@ async function importCSV(file) {
   if (!file) return;
   try {
     const imported = parseSquabbitCSV(await file.text());
+    let mergeStats = { added: 0, updated: 0, newlyCompleted: 0 };
+    let resetSample = false;
     mutate((draft) => {
-      const players = [];
-      for (const row of imported.players) {
-        players.push({
-          id: uniquePlayerId(row.name, players),
-          name: row.name,
-          eligible: true,
-          holes: row.holes,
-          total: row.total,
-        });
+      const legacySample = draft.players.length > 0 && draft.players.every((player) => /^(wheel-[ab]|player-[c-l])$/.test(player.id));
+      if (draft.isSample || legacySample) {
+        draft.players = [];
+        draft.wheelPlayers = [];
+        draft.teams = [];
+        resetSample = true;
       }
-      const oldWheelNames = draft.wheelPlayers.map((id) => draft.players.find((player) => player.id === id)?.name?.toLowerCase());
-      draft.players = players;
-      draft.wheelPlayers = oldWheelNames.map((name) => players.find((player) => player.name.toLowerCase() === name)?.id).filter(Boolean);
-      for (const player of players) {
+      const merged = mergeSquabbitPlayers(draft.players, imported.players);
+      mergeStats = merged;
+      draft.players = merged.players;
+      draft.isSample = false;
+      draft.wheelPlayers = draft.wheelPlayers.filter((id) => draft.players.some((player) => player.id === id));
+      for (const player of draft.players) {
         if (draft.wheelPlayers.length >= 2) break;
         if (!draft.wheelPlayers.includes(player.id)) draft.wheelPlayers.push(player.id);
       }
-      draft.teams = [];
-      draft.wheelBuilt = false;
+      if (resetSample || merged.added > 0) draft.wheelBuilt = false;
       draft.round = `Round ${imported.selectedRound}`;
       if (imported.course) draft.course = imported.course;
-      const wheel = draft.wheelPlayers.map((id) => players.find((player) => player.id === id));
-      const computed = bestBallScore(wheel[0], wheel[1]);
-      if (computed) draft.wheelScore = computed;
-    }, `Loaded ${imported.players.length} player names. Choose the wheel pair, opt out anyone not playing, then tap Build wheel.`);
+    });
     activeTab = "setup";
     render();
+    const calculation = calculateWheel(state);
+    const updateText = [
+      mergeStats.added ? `${mergeStats.added} added` : "",
+      mergeStats.updated ? `${mergeStats.updated} updated` : "",
+      mergeStats.newlyCompleted ? `${mergeStats.newlyCompleted} newly finished` : "",
+    ].filter(Boolean).join(", ") || "No score changes";
+    toast(`${updateText}. ${calculation.unfinishedPlayers.length} players still playing. ${state.wheelBuilt ? "Completed matchups were recalculated." : "Review the roster, then tap Build wheel."}`);
     setTimeout(() => document.querySelector("#roster-builder")?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
   } catch (error) {
     toast(error.message || "That CSV could not be read.", "warning");
@@ -639,7 +664,7 @@ root.addEventListener("click", async (event) => {
     state = cloneDefaultState();
     persist();
     render();
-    return toast("Sample wheel restored.");
+    return toast("Realistic 12-player sample loaded. Review the roster, then tap Build wheel.");
   }
   if (action === "standard-preset") {
     return mutate((draft) => { draft.dollarsPerStroke = 3; draft.maxStrokes = 7; }, "Set to $3 per stroke with a 7-stroke / $21 max.");
@@ -729,10 +754,6 @@ root.addEventListener("change", (event) => {
       if (total) player.total = total;
     });
   }
-  if (target.matches("[data-team-score]")) {
-    const key = target.dataset.teamScore;
-    return mutate((draft) => upsertTeam(draft, key, { score: target.value ? Number(target.value) : null }));
-  }
   if (target.matches("[data-team-included]")) {
     const key = target.dataset.teamIncluded;
     return mutate((draft) => upsertTeam(draft, key, { included: target.checked }), target.checked ? "Matchup included." : "Matchup excluded from every total.");
@@ -753,13 +774,12 @@ root.addEventListener("submit", (event) => {
     const data = new FormData(form);
     const a = String(data.get("a") || "");
     const b = String(data.get("b") || "");
-    const score = Number(data.get("score"));
     if (!a || !b || a === b) return toast("Choose two different field players.", "warning");
     const key = teamKey(a, b);
     const existing = getAllTeams(state).find((team) => teamKey(team.a, team.b) === key);
     mutate((draft) => {
-      if (existing) upsertTeam(draft, key, { included: true, score: score > 0 ? score : existing.score });
-      else draft.teams.push({ a, b, score: score > 0 ? score : null, included: true, custom: true });
+      if (existing) upsertTeam(draft, key, { included: true });
+      else draft.teams.push({ a, b, score: null, included: true, custom: true });
     }, existing ? "That matchup already existed, so it was re-enabled instead of doubled." : "Custom matchup added.");
   }
 });
